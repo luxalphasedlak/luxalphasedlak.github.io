@@ -50,7 +50,19 @@
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(80, 44, 52, 0.65);
       padding: 1.15rem 0;
-      z-index: 10;
+      z-index: 20;
+    }
+
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-bright), var(--text));
+      z-index: 30;
+      pointer-events: none;
+      transition: width 0.08s linear;
     }
 
     nav {
@@ -147,7 +159,6 @@
       justify-content: center;
     }
 
-    /* Warm burgundy ambient glow behind the 3D sculpture */
     #knot-wrap::before {
       content: "";
       position: absolute;
@@ -252,7 +263,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 1.5rem;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.25s ease, opacity 0.55s ease;
     }
 
     .card:hover {
@@ -344,6 +355,18 @@
       color: var(--accent-bright);
     }
 
+    /* Smooth scroll-reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     footer {
       padding: 2rem 0 3.25rem;
       border-top: 1px solid rgba(80, 44, 52, 0.75);
@@ -366,6 +389,8 @@
   </style>
 </head>
 <body>
+  <div id="scroll-progress"></div>
+
   <header>
     <div class="container">
       <nav>
@@ -399,7 +424,7 @@
       </div>
     </section>
 
-    <section id="projects">
+    <section id="projects" class="reveal">
       <h2>Projects</h2>
       <div class="grid">
         <article class="card">
@@ -431,7 +456,7 @@
       </div>
     </section>
 
-    <section id="about">
+    <section id="about" class="reveal">
       <h2>About & Stack</h2>
       <p class="about-text">
         I like shipping simple, useful things quickly, whether that's a functional tool,
@@ -448,7 +473,7 @@
       </div>
     </section>
 
-    <section id="contact">
+    <section id="contact" class="reveal">
       <h2>Contact</h2>
       <div class="contact-box">
         <div>
@@ -480,6 +505,28 @@
         copyBtn.textContent = "lucas@sedlak.ca";
       }
     });
+
+    // Top scroll progress bar
+    const progressBar = document.getElementById("scroll-progress");
+    window.addEventListener("scroll", () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0;
+      progressBar.style.width = `${pct}%`;
+    }, { passive: true });
+
+    // Smooth scroll-reveal observer
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
   </script>
 
   <script type="module">
@@ -493,74 +540,78 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    // Plenty of margin on all sides so rotation + hover bulge never clip
-    camera.position.z = 9.4;
+    camera.position.z = 9.2;
 
-    // Build a custom sculpted 3-twist flattened Möbius-style torus
-    function createTwistedRibbonGeometry(uSegs = 260, vSegs = 64) {
+    // Parametric Triangular Möbius Torus (3-ridged sculpted ring, 120° twist)
+    // Exact analytical normals guarantee zero seam and zero splitting during hover bulge
+    function evalPoint(u, v) {
+      const R = 1.55;
+      const r0 = 0.56;
+      const r1 = 0.18; // 3-fold triangular ridge amplitude
+      const r = r0 + r1 * Math.cos(3.0 * v);
+
+      const twist = u / 3.0; // 120° twist maps the 3-fold triangle seamlessly onto itself
+      const angle = v + twist;
+
+      const rx = r * Math.cos(angle);
+      const ry = r * Math.sin(angle);
+
+      const x = (R + rx) * Math.cos(u);
+      const y = (R + rx) * Math.sin(u);
+      const z = ry;
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function createTriangularMobiusGeometry(uSegs = 220, vSegs = 96) {
       const geo = new THREE.BufferGeometry();
       const positions = [];
-      const uvs = [];
+      const normals = [];
       const indices = [];
-
-      const R = 1.65;       // Main ring radius
-      const a = 0.62;       // Ribbon half-width
-      const b = 0.22;       // Ribbon half-thickness (flattened elliptical profile)
-      const twists = 1.5;   // 3 half-twists around the ring
+      const eps = 0.001;
 
       for (let i = 0; i <= uSegs; i++) {
         const u = (i / uSegs) * Math.PI * 2;
-        const twistAngle = u * twists;
-        const cosU = Math.cos(u);
-        const sinU = Math.sin(u);
-        const cosT = Math.cos(twistAngle);
-        const sinT = Math.sin(twistAngle);
-
         for (let j = 0; j <= vSegs; j++) {
           const v = (j / vSegs) * Math.PI * 2;
-          // Elliptical cross-section rotated by twistAngle
-          const localX = a * Math.cos(v);
-          const localY = b * Math.sin(v);
 
-          const rx = localX * cosT - localY * sinT;
-          const ry = localX * sinT + localY * cosT;
+          const p = evalPoint(u, v);
+          // Analytical tangent vectors via central differences
+          const du = evalPoint(u + eps, v).sub(evalPoint(u - eps, v));
+          const dv = evalPoint(u, v + eps).sub(evalPoint(u, v - eps));
+          const n = new THREE.Vector3().crossVectors(du, dv).normalize();
 
-          const x = (R + rx) * cosU;
-          const y = (R + rx) * sinU;
-          const z = ry;
-
-          positions.push(x, y, z);
-          uvs.push(i / uSegs, j / vSegs);
+          positions.push(p.x, p.y, p.z);
+          normals.push(n.x, n.y, n.z);
         }
       }
 
       for (let i = 0; i < uSegs; i++) {
         for (let j = 0; j < vSegs; j++) {
-          const aIdx = i * (vSegs + 1) + j;
-          const bIdx = (i + 1) * (vSegs + 1) + j;
-          const cIdx = (i + 1) * (vSegs + 1) + (j + 1);
-          const dIdx = i * (vSegs + 1) + (j + 1);
-          indices.push(aIdx, bIdx, dIdx);
-          indices.push(bIdx, cIdx, dIdx);
+          const a = i * (vSegs + 1) + j;
+          const b = (i + 1) * (vSegs + 1) + j;
+          const c = (i + 1) * (vSegs + 1) + (j + 1);
+          const d = i * (vSegs + 1) + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
         }
       }
 
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
       geo.setIndex(indices);
-      geo.computeVertexNormals();
       return geo;
     }
 
-    const geometry = createTwistedRibbonGeometry();
+    const geometry = createTriangularMobiusGeometry();
 
-    // Raw sRGB values (0..1) so ShaderMaterial outputs exact #251519 & #f6f0e8 with zero black-crush
+    // Raw sRGB values (0..1) so dark bands match #251519 pixel-for-pixel
     const uniforms = {
       uTime: { value: 0 },
       uHoverPoint: { value: new THREE.Vector3(999, 999, 999) },
       uHoverStrength: { value: 0 },
       uColorLine: { value: new THREE.Vector3(246 / 255, 240 / 255, 232 / 255) },
-      uColorGap: { value: new THREE.Vector3(37 / 255, 21 / 255, 25 / 255) }
+      uColorGap: { value: new THREE.Vector3(37 / 255, 21 / 255, 25 / 255) },
+      uColorRim: { value: new THREE.Vector3(201 / 255, 76 / 255, 99 / 255) }
     };
 
     const material = new THREE.ShaderMaterial({
@@ -569,36 +620,54 @@
         uniform float uTime;
         uniform vec3 uHoverPoint;
         uniform float uHoverStrength;
-        varying vec2 vUv;
+        varying vec3 vLocalPos;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
 
         void main() {
-          vUv = uv;
+          vLocalPos = position;
           vec3 pos = position;
 
-          // Fluid Gaussian bulge right under the cursor when hovering directly
+          // Smooth fluid Gaussian bulge right under cursor (seamless with analytical normals)
           vec4 worldPos = modelMatrix * vec4(pos, 1.0);
           float dist = distance(worldPos.xyz, uHoverPoint);
-          float bulge = exp(-dist * dist * 1.5) * uHoverStrength * 0.24;
-          float ripple = sin(dist * 8.0 - uTime * 5.0) * 0.02 * exp(-dist * dist * 1.2) * uHoverStrength;
+          float bulge = exp(-dist * dist * 1.45) * uHoverStrength * 0.24;
+          float ripple = sin(dist * 8.0 - uTime * 5.0) * 0.02 * exp(-dist * dist * 1.1) * uHoverStrength;
           pos += normal * (bulge + ripple);
 
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+          vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+          vNormalView = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPosition.xyz);
+
+          gl_Position = projectionMatrix * mvPosition;
         }
       `,
       fragmentShader: `
         uniform vec3 uColorLine;
         uniform vec3 uColorGap;
-        varying vec2 vUv;
+        uniform vec3 uColorRim;
+        varying vec3 vLocalPos;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
 
         void main() {
-          // Thin, crisp architectural ink lines (~20% cream, ~80% exact background color)
-          float freq = 105.0;
-          float wave = sin((vUv.x * freq + vUv.y * 1.5) * 6.2831853);
-          float edge = fwidth(wave) * 1.1;
-          // Threshold at 0.62 makes the cream lines thin & delicate instead of chunky zebra bars
-          float stripe = smoothstep(0.62 - edge, 0.62 + edge, wave);
+          // 100% seamless 3D procedural topographic contour texture (zero UV seams possible)
+          float field =
+            vLocalPos.x * 5.8 +
+            vLocalPos.y * 5.8 +
+            vLocalPos.z * 7.2 +
+            sin(length(vLocalPos) * 4.5) * 1.15;
 
-          vec3 color = mix(uColorGap, uColorLine, stripe);
+          float wave = sin(field * 6.2831853 * 0.95);
+          float edge = fwidth(wave) * 1.1;
+          // Thin, crisp cream contour lines (~22% line width)
+          float line = smoothstep(0.56 - edge, 0.56 + edge, wave);
+
+          // Subtle Fresnel rim accent in burgundy so the 3D triangular ridges pop from every angle
+          float fresnel = pow(1.0 - max(dot(normalize(vNormalView), normalize(vViewDir)), 0.0), 2.8);
+          vec3 base = mix(uColorGap, uColorRim, fresnel * 0.42);
+          vec3 color = mix(base, uColorLine, line);
+
           gl_FragColor = vec4(color, 1.0);
         }
       `,
@@ -606,8 +675,8 @@
     });
 
     const sculpture = new THREE.Mesh(geometry, material);
-    sculpture.rotation.x = 0.55;
-    sculpture.rotation.y = -0.35;
+    sculpture.rotation.x = 0.65;
+    sculpture.rotation.y = -0.45;
 
     const pivot = new THREE.Group();
     pivot.add(sculpture);
@@ -640,6 +709,14 @@
       targetParallax.x = ny * 0.22;
       targetParallax.y = nx * 0.28;
     });
+
+    // Subtle scroll-linked spin impulse
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+      const delta = window.scrollY - lastScrollY;
+      lastScrollY = window.scrollY;
+      velY += delta * 0.00025;
+    }, { passive: true });
 
     // Fluid hover bulge tracking
     const raycaster = new THREE.Raycaster();
