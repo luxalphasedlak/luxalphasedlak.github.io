@@ -148,7 +148,7 @@
 
     .knot-hint {
       position: absolute;
-      bottom: 0;
+      bottom: -24px;
       font-size: 0.75rem;
       color: var(--muted);
       opacity: 0.7;
@@ -525,8 +525,8 @@
       const y2 = pt.y * cosX - z1 * sinX;
       const z2 = pt.y * sinX + z1 * cosX;
 
-      const fov = 6.2;
-      const scale = (Math.min(width, height) * 0.24) * (fov / (fov + z2));
+      const fov = 8.5;
+      const scale = (Math.min(width, height) * 0.13) * (fov / (fov + z2));
       return {
         sx: width / 2 + x1 * scale,
         sy: height / 2 - 8 + y2 * scale,
@@ -559,7 +559,7 @@
 
       ctx.lineCap = "round";
       for (const s of segs) {
-        const thickness = Math.max(8, s.a.scale * 0.62);
+        const thickness = Math.max(4, s.a.scale * 0.38);
         // Alternating cream & burgundy stripes
         const isCream = Math.floor(s.i / 4) % 2 === 0;
         const depth = Math.max(0.25, Math.min(1, 1 - (s.z + 2.5) / 6.5));
