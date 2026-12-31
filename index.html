@@ -84,7 +84,16 @@
     }
 
     .hero {
-      padding: 4.5rem 0 3rem;
+      padding: 4rem 0 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .hero-text {
+      flex: 1;
+      min-width: 0;
     }
 
     .eyebrow {
@@ -114,6 +123,52 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.75rem;
+    }
+
+    #knot-wrap {
+      width: 260px;
+      height: 260px;
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #knot-canvas {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #knot-canvas:active {
+      cursor: grabbing;
+    }
+
+    .knot-hint {
+      position: absolute;
+      bottom: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+      opacity: 0.7;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    @media (max-width: 680px) {
+      .hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 3rem 0 2rem;
+      }
+
+      #knot-wrap {
+        width: 240px;
+        height: 240px;
+        align-self: center;
+        margin-top: 1rem;
+      }
     }
 
     .btn {
@@ -156,234 +211,4 @@
     h2 {
       font-size: 1.35rem;
       margin-bottom: 1.25rem;
-      letter-spacing: 0.01em;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 1rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .card:hover {
-      background: var(--surface-hover);
-      border-color: var(--accent-bright);
-    }
-
-    .card-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent-bright);
-      margin-bottom: 0.5rem;
-      font-weight: 600;
-    }
-
-    .card h3 {
-      font-size: 1.08rem;
-      margin-bottom: 0.4rem;
-    }
-
-    .card p {
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    .about-text {
-      color: var(--muted);
-      margin-bottom: 1.25rem;
-      max-width: 660px;
-    }
-
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    .badge {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 0.3rem 0.7rem;
-      border-radius: 999px;
-      font-size: 0.8rem;
-    }
-
-    .contact-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .contact-box p {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .email-row {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-    }
-
-    .email-link {
-      color: var(--text);
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .email-link:hover {
-      color: var(--accent-bright);
-    }
-
-    footer {
-      padding: 2rem 0 3rem;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    footer a {
-      color: var(--muted);
-      text-decoration: none;
-    }
-
-    footer a:hover {
-      color: var(--text);
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="container">
-      <nav>
-        <a href="#" class="logo">sedlak<span>.ca</span></a>
-        <div class="nav-links">
-          <a href="#projects">Projects</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-        </div>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="hero" style="border-top: none;">
-      <div class="eyebrow">Waterloo, Ontario</div>
-      <h1>Lucas Sedlak Lainez</h1>
-      <p>
-        First-year Mathematical Physics & Entrepreneurship student at the University of Waterloo.
-        Juggling building software tools, a clothing brand, and quantitative models. (And more!)
-      </p>
-      <div class="hero-actions">
-        <a href="#projects" class="btn btn-primary">View Projects</a>
-        <a href="mailto:lucas@sedlak.ca" class="btn btn-secondary">lucas@sedlak.ca</a>
-      </div>
-    </section>
-
-    <section id="projects">
-      <h2>Projects</h2>
-      <div class="grid">
-
-        <article class="card">
-          <span class="card-tag">Micro-SaaS</span>
-          <h3>Rubberduck AI</h3>
-          <p>
-            AI-powered study and debugging tool designed to help students talk through
-            concepts, like problem sets, code, proofs, and more.
-          </p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">Apparel</span>
-          <h3>sedlakCA</h3>
-          <p>
-            Cloth & Art brand and storefront built with Printify + Etsy.
-            Focusing on clean, small-batch graphic drops.
-          </p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">Coursework & Math</span>
-          <h3>UWaterloo Math/Phys & CS</h3>
-          <p>
-            Quantitative modeling and game design in Python, functional programming in Racket, and
-            independent study in analysis and number theory.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section id="about">
-      <h2>About & Stack</h2>
-      <p class="about-text">
-        I like shipping simple, useful things quickly, whether that's a functional tool,
-        a simple yet fun game, or a clean shirt design.
-      </p>
-      <div class="badges">
-        <span class="badge">Python / FastAPI</span>
-        <span class="badge">Next.js / Tailwind</span>
-        <span class="badge">Streamlit</span>
-        <span class="badge">Supabase</span>
-        <span class="badge">Stripe</span>
-        <span class="badge">Racket</span>
-        <span class="badge">Vercel / Railway</span>
-      </div>
-    </section>
-
-    <section id="contact">
-      <h2>Contact</h2>
-      <div class="contact-box">
-        <div>
-          <p>For inquiries and collaborations, feel free to contact:</p>
-        </div>
-        <div class="email-row">
-          <a href="mailto:lucas@sedlak.ca" class="email-link">lucas@sedlak.ca</a>
-          <button class="btn btn-secondary" id="copyBtn" type="button">Copy</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="container">
-    <div>© 2026 Lucas Sedlak Lainez</div>
-    <div>
-      <a href="https://github.com/luxalphasedlak" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </footer>
-
-  <script>
-    const copyBtn = document.getElementById("copyBtn");
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText("lucas@sedlak.ca");
-        copyBtn.textContent = "Copied";
-        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
-      } catch {
-        copyBtn.textContent = "lucas@sedlak.ca";
-      }
-    });
-  </script>
-</body>
-</html>
+      letter-spacing: 0.01
