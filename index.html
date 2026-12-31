@@ -283,4 +283,268 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap:
+      gap: 1rem;
+    }
+
+    .contact-box p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .email-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .email-link {
+      color: var(--text);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .email-link:hover {
+      color: var(--accent-bright);
+    }
+
+    footer {
+      padding: 2rem 0 3rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <nav>
+        <a href="#" class="logo">sedlak<span>.ca</span></a>
+        <div class="nav-links">
+          <a href="#projects">Projects</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top: none;">
+      <div class="hero-text">
+        <div class="eyebrow">Waterloo, Ontario</div>
+        <h1>Lucas Sedlak Lainez</h1>
+        <p>
+          First-year Mathematical Physics & Entrepreneurship student at the University of Waterloo.
+          Juggling building software tools, a clothing brand, and quantitative models. (And more!)
+        </p>
+        <div class="hero-actions">
+          <a href="#projects" class="btn btn-primary">View Projects</a>
+          <a href="mailto:lucas@sedlak.ca" class="btn btn-secondary">lucas@sedlak.ca</a>
+        </div>
+      </div>
+
+      <div id="knot-wrap">
+        <canvas id="knot-canvas"></canvas>
+        <span class="knot-hint">Drag to turn</span>
+      </div>
+    </section>
+
+    <section id="projects">
+      <h2>Projects</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="card-tag">Micro-SaaS</span>
+          <h3>Rubberduck AI</h3>
+          <p>
+            AI-powered study and debugging tool designed to help students talk through
+            concepts, like problem sets, code, proofs, and more.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">Apparel</span>
+          <h3>sedlakCA</h3>
+          <p>
+            Cloth & Art brand and storefront built with Printify + Etsy.
+            Focusing on clean, small-batch graphic drops.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">Coursework & Math</span>
+          <h3>UWaterloo Math/Phys & CS</h3>
+          <p>
+            Quantitative modeling and game design in Python, functional programming in Racket, and
+            independent study in analysis and number theory.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section id="about">
+      <h2>About & Stack</h2>
+      <p class="about-text">
+        I like shipping simple, useful things quickly, whether that's a functional tool,
+        a simple yet fun game, or a clean shirt design.
+      </p>
+      <div class="badges">
+        <span class="badge">Python / FastAPI</span>
+        <span class="badge">Next.js / Tailwind</span>
+        <span class="badge">Streamlit</span>
+        <span class="badge">Supabase</span>
+        <span class="badge">Stripe</span>
+        <span class="badge">Racket</span>
+        <span class="badge">Vercel / Railway</span>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact</h2>
+      <div class="contact-box">
+        <div>
+          <p>For inquiries and collaborations, feel free to contact:</p>
+        </div>
+        <div class="email-row">
+          <a href="mailto:lucas@sedlak.ca" class="email-link">lucas@sedlak.ca</a>
+          <button class="btn btn-secondary" id="copyBtn" type="button">Copy</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div>© 2026 Lucas Sedlak Lainez</div>
+    <div>
+      <a href="https://github.com/luxalphasedlak" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </footer>
+
+  <script>
+    const copyBtn = document.getElementById("copyBtn");
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("lucas@sedlak.ca");
+        copyBtn.textContent = "Copied";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
+      } catch {
+        copyBtn.textContent = "lucas@sedlak.ca";
+      }
+    });
+  </script>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+
+    const canvas = document.getElementById('knot-canvas');
+    const wrap = document.getElementById('knot-wrap');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.z = 8.4;
+
+    // 3D studio lighting for real depth and sheen
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+
+    const keyLight = new THREE.DirectionalLight(0xfff5ec, 1.4);
+    keyLight.position.set(5, 6, 7);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa83246, 0.95);
+    rimLight.position.set(-5, -4, -3);
+    scene.add(rimLight);
+
+    // Crisp cream & deep burgundy stripe texture
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 512;
+    texCanvas.height = 512;
+    const tctx = texCanvas.getContext('2d');
+    tctx.fillStyle = '#f5efe6';
+    tctx.fillRect(0, 0, 512, 512);
+    tctx.fillStyle = '#241115';
+    for (let i = 0; i < 512; i += 64) {
+      tctx.fillRect(0, i, 512, 32);
+    }
+
+    const texture = new THREE.CanvasTexture(texCanvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(16, 1);
+    texture.anisotropy = 8;
+
+    const geometry = new THREE.TorusKnotGeometry(1.42, 0.42, 260, 48, 2, 3);
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.36,
+      metalness: 0.12
+    });
+    const knot = new THREE.Mesh(geometry, material);
+    scene.add(knot);
+
+    function resize() {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let velX = 0;
+    let velY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      velY = dx * 0.008;
+      velX = dy * 0.008;
+      knot.rotation.y += velY;
+      knot.rotation.x += velX;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener('pointerup', () => (dragging = false));
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!dragging) {
+        knot.rotation.y += 0.0045 + velY * 0.93;
+        knot.rotation.x += velX * 0.93;
+        velX *= 0.93;
+        velY *= 0.93;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
