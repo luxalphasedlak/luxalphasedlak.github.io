@@ -30,7 +30,6 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background-color: var(--bg);
-      background-image: radial-gradient(circle at 82% 20%, rgba(156, 43, 64, 0.14), transparent 44%);
       color: var(--text);
       line-height: 1.65;
       padding: 0 1.5rem;
@@ -91,7 +90,7 @@
     }
 
     .hero {
-      padding: 4.75rem 0 3.75rem;
+      padding: 4.5rem 0 3.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -109,8 +108,8 @@
       text-transform: uppercase;
       letter-spacing: 0.12em;
       color: var(--accent-bright);
-      background: rgba(156, 43, 64, 0.14);
-      border: 1px solid rgba(201, 76, 99, 0.25);
+      background: rgba(156, 43, 64, 0.16);
+      border: 1px solid rgba(201, 76, 99, 0.28);
       padding: 0.3rem 0.75rem;
       border-radius: 999px;
       margin-bottom: 1.25rem;
@@ -139,17 +138,30 @@
     }
 
     #knot-wrap {
-      width: 390px;
-      height: 390px;
+      width: 420px;
+      height: 420px;
       flex-shrink: 0;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: visible;
+    }
+
+    /* Warm burgundy ambient glow behind the 3D sculpture */
+    #knot-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(186, 52, 78, 0.34) 0%, rgba(156, 43, 64, 0.12) 48%, transparent 72%);
+      filter: blur(28px);
+      pointer-events: none;
+      z-index: 0;
     }
 
     #knot-canvas {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100%;
       cursor: grab;
@@ -178,8 +190,8 @@
       }
 
       #knot-wrap {
-        width: 290px;
-        height: 290px;
+        width: 310px;
+        height: 310px;
         align-self: center;
       }
     }
@@ -481,18 +493,74 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    // Pulled back so even full hover bulges never clip against the canvas edge
-    camera.position.z = 11.4;
+    // Plenty of margin on all sides so rotation + hover bulge never clip
+    camera.position.z = 9.4;
 
-    // 5-lobed twisted knot with wide open center & crisp high-res mesh
-    const geometry = new THREE.TorusKnotGeometry(1.85, 0.34, 420, 72, 2, 5);
+    // Build a custom sculpted 3-twist flattened Möbius-style torus
+    function createTwistedRibbonGeometry(uSegs = 260, vSegs = 64) {
+      const geo = new THREE.BufferGeometry();
+      const positions = [];
+      const uvs = [];
+      const indices = [];
 
+      const R = 1.65;       // Main ring radius
+      const a = 0.62;       // Ribbon half-width
+      const b = 0.22;       // Ribbon half-thickness (flattened elliptical profile)
+      const twists = 1.5;   // 3 half-twists around the ring
+
+      for (let i = 0; i <= uSegs; i++) {
+        const u = (i / uSegs) * Math.PI * 2;
+        const twistAngle = u * twists;
+        const cosU = Math.cos(u);
+        const sinU = Math.sin(u);
+        const cosT = Math.cos(twistAngle);
+        const sinT = Math.sin(twistAngle);
+
+        for (let j = 0; j <= vSegs; j++) {
+          const v = (j / vSegs) * Math.PI * 2;
+          // Elliptical cross-section rotated by twistAngle
+          const localX = a * Math.cos(v);
+          const localY = b * Math.sin(v);
+
+          const rx = localX * cosT - localY * sinT;
+          const ry = localX * sinT + localY * cosT;
+
+          const x = (R + rx) * cosU;
+          const y = (R + rx) * sinU;
+          const z = ry;
+
+          positions.push(x, y, z);
+          uvs.push(i / uSegs, j / vSegs);
+        }
+      }
+
+      for (let i = 0; i < uSegs; i++) {
+        for (let j = 0; j < vSegs; j++) {
+          const aIdx = i * (vSegs + 1) + j;
+          const bIdx = (i + 1) * (vSegs + 1) + j;
+          const cIdx = (i + 1) * (vSegs + 1) + (j + 1);
+          const dIdx = i * (vSegs + 1) + (j + 1);
+          indices.push(aIdx, bIdx, dIdx);
+          indices.push(bIdx, cIdx, dIdx);
+        }
+      }
+
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const geometry = createTwistedRibbonGeometry();
+
+    // Raw sRGB values (0..1) so ShaderMaterial outputs exact #251519 & #f6f0e8 with zero black-crush
     const uniforms = {
       uTime: { value: 0 },
       uHoverPoint: { value: new THREE.Vector3(999, 999, 999) },
       uHoverStrength: { value: 0 },
-      uColorLine: { value: new THREE.Color('#f6f0e8') },
-      uColorGap: { value: new THREE.Color('#251519') }
+      uColorLine: { value: new THREE.Vector3(246 / 255, 240 / 255, 232 / 255) },
+      uColorGap: { value: new THREE.Vector3(37 / 255, 21 / 255, 25 / 255) }
     };
 
     const material = new THREE.ShaderMaterial({
@@ -507,15 +575,11 @@
           vUv = uv;
           vec3 pos = position;
 
-          // Subtle organic twist/pinch so the loops look dynamic and architectural
-          float pinch = sin(uv.x * 6.2831853 * 10.0) * 0.045;
-          pos += normal * pinch;
-
           // Fluid Gaussian bulge right under the cursor when hovering directly
           vec4 worldPos = modelMatrix * vec4(pos, 1.0);
           float dist = distance(worldPos.xyz, uHoverPoint);
-          float bulge = exp(-dist * dist * 1.4) * uHoverStrength * 0.30;
-          float ripple = sin(dist * 7.5 - uTime * 5.0) * 0.025 * exp(-dist * dist * 1.1) * uHoverStrength;
+          float bulge = exp(-dist * dist * 1.5) * uHoverStrength * 0.24;
+          float ripple = sin(dist * 8.0 - uTime * 5.0) * 0.02 * exp(-dist * dist * 1.2) * uHoverStrength;
           pos += normal * (bulge + ripple);
 
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -527,11 +591,12 @@
         varying vec2 vUv;
 
         void main() {
-          // Dense, razor-sharp 2-tone engraving lines matched to exact background color
-          float freq = 220.0;
-          float wave = sin(vUv.x * 6.2831853 * freq);
-          float edge = fwidth(wave) * 1.05;
-          float stripe = smoothstep(-edge, edge, wave);
+          // Thin, crisp architectural ink lines (~20% cream, ~80% exact background color)
+          float freq = 105.0;
+          float wave = sin((vUv.x * freq + vUv.y * 1.5) * 6.2831853);
+          float edge = fwidth(wave) * 1.1;
+          // Threshold at 0.62 makes the cream lines thin & delicate instead of chunky zebra bars
+          float stripe = smoothstep(0.62 - edge, 0.62 + edge, wave);
 
           vec3 color = mix(uColorGap, uColorLine, stripe);
           gl_FragColor = vec4(color, 1.0);
@@ -540,9 +605,12 @@
       extensions: { derivatives: true }
     });
 
-    const knot = new THREE.Mesh(geometry, material);
+    const sculpture = new THREE.Mesh(geometry, material);
+    sculpture.rotation.x = 0.55;
+    sculpture.rotation.y = -0.35;
+
     const pivot = new THREE.Group();
-    pivot.add(knot);
+    pivot.add(sculpture);
     scene.add(pivot);
 
     function resize() {
@@ -596,8 +664,8 @@
         const dy = e.clientY - lastY;
         velY = dx * 0.0085;
         velX = dy * 0.0085;
-        knot.rotation.y += velY;
-        knot.rotation.x += velX;
+        sculpture.rotation.y += velY;
+        sculpture.rotation.x += velX;
         lastX = e.clientX;
         lastY = e.clientY;
       }
@@ -621,7 +689,7 @@
       pivot.rotation.y = currentParallax.y;
 
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(knot);
+      const hits = raycaster.intersectObject(sculpture);
       if (hits.length > 0) {
         targetHoverPoint.copy(hits[0].point);
         targetHoverStrength = 1.0;
@@ -632,9 +700,8 @@
       uniforms.uHoverStrength.value += (targetHoverStrength - uniforms.uHoverStrength.value) * 0.12;
 
       if (!dragging) {
-        knot.rotation.y += 0.0028 + velY;
-        knot.rotation.x += velX;
-        // Longer glide before slowing back down
+        sculpture.rotation.y += 0.0028 + velY;
+        sculpture.rotation.x += velX;
         velX *= 0.985;
         velY *= 0.985;
       }
