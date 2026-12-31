@@ -545,12 +545,18 @@
     // Parametric Triangular Möbius Torus (3-ridged sculpted ring, 120° twist)
     // Exact analytical normals guarantee zero seam and zero splitting during hover bulge
     function evalPoint(u, v) {
-      const R = 1.55;
-      const r0 = 0.56;
-      const r1 = 0.18; // 3-fold triangular ridge amplitude
-      const r = r0 + r1 * Math.cos(3.0 * v);
+      const tau = Math.PI * 2;
+      const sector = tau / 3.0;
+      // Wrap v cleanly into [-60°, +60°] so central differences never glitch
+      const vMod = (((v % sector) + sector) % sector) - sector * 0.5;
 
-      const twist = u / 3.0; // 120° twist maps the 3-fold triangle seamlessly onto itself
+      // Crisp equilateral triangle cross-section with gently beveled corners
+      const c = Math.cos(vMod);
+      const r = 0.42 / Math.pow(Math.pow(c, 4.0) + 0.04, 0.25);
+
+      // Subtle 3-lobed triangular ring path + dramatic 240° Möbius twist
+      const R = 1.52 + 0.24 * Math.cos(3.0 * u);
+      const twist = (2.0 * u) / 3.0;
       const angle = v + twist;
 
       const rx = r * Math.cos(angle);
